@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      :root{
+        --bg:#0b1220;
+        --card:#0f1b33;
+        --muted:#8aa0c2;
+        --text:#eaf1ff;
+        --accent:#4da3ff;
+        --danger:#ff5c7a;
+        --ok:#2fe38a;
+        --line:#203354;
+      }
+      *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Arial;}
+      body{margin:0;background:linear-gradient(180deg,#070b14, #0b1220);color:var(--text);}
+      a{color:var(--accent);text-decoration:none}
+      .wrap{max-width:1200px;margin:0 auto;padding:20px;}
+      .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+      .brand{display:flex;gap:12px;align-items:center;}
+      .logo{width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#9d5bff);}
+      .title{font-size:18px;font-weight:700}
+      .subtitle{font-size:12px;color:var(--muted);margin-top:2px}
+      .btn{background:rgba(77,163,255,.12);border:1px solid rgba(77,163,255,.25);color:var(--text);padding:10px 12px;border-radius:10px;cursor:pointer;font-weight:600}
+      .btn:hover{border-color:rgba(77,163,255,.5)}
+      .btn.primary{background:var(--accent);border-color:var(--accent);color:#081020}
+      .btn.danger{background:rgba(255,92,122,.12);border-color:rgba(255,92,122,.35)}
+      .btn.small{padding:6px 10px;border-radius:8px;font-size:12px}
+      .grid{display:grid;grid-template-columns:260px 1fr;gap:16px;}
+      .card{background:rgba(15,27,51,.7);border:1px solid rgba(32,51,84,.9);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+      .nav{padding:10px;}
+      .nav .item{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;color:var(--text);cursor:pointer}
+      .nav .item:hover{background:rgba(255,255,255,.04)}
+      .nav .item.active{background:rgba(77,163,255,.14);border:1px solid rgba(77,163,255,.18)}
+      .content{padding:16px;}
+      .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+      .kpi{padding:12px;border-radius:12px;border:1px solid rgba(32,51,84,.9);background:rgba(255,255,255,.03)}
+      .kpi .label{font-size:12px;color:var(--muted)}
+      .kpi .value{font-size:20px;font-weight:800;margin-top:4px}
+      .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+      .input{background:rgba(255,255,255,.03);border:1px solid rgba(32,51,84,.9);color:var(--text);padding:10px 12px;border-radius:10px;min-width:220px}
+      select.input{min-width:220px}
+      table{width:100%;border-collapse:collapse;margin-top:10px}
+      th,td{border-bottom:1px solid rgba(32,51,84,.9);padding:10px;text-align:left;font-size:13px;vertical-align:top}
+      th{font-size:12px;color:var(--muted);font-weight:700}
+      tr:hover td{background:rgba(255,255,255,.02)}
+      .pill{display:inline-block;padding:4px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.12);font-size:12px;color:var(--muted)}
+      .phone{display:flex;gap:8px;align-items:center}
+      .toast{position:fixed;bottom:20px;right:20px;background:rgba(15,27,51,.95);border:1px solid rgba(32,51,84,.9);padding:10px 12px;border-radius:12px;display:none}
+      /* modal */
+      .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:18px;}
+      .modal{width:min(720px, 96vw);max-height:86vh;overflow:auto}
+      .modal .head{display:flex;justify-content:space-between;align-items:center;padding:14px 14px 0 14px}
+      .modal .body{padding:14px}
+      .modal .foot{padding:0 14px 14px 14px;display:flex;gap:10px;justify-content:flex-end}
+      .field{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+      .field label{font-size:12px;color:var(--muted);font-weight:700}
+      .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+      .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+      .hr{height:1px;background:rgba(32,51,84,.9);margin:10px 0}
+      .login{max-width:420px;margin:60px auto;padding:18px}
+      .err{color:var(--danger);font-size:13px;margin-top:8px}
+      .muted{color:var(--muted)}
+      .charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+      @media(max-width:900px){
+        .grid{grid-template-columns:1fr}
+        .kpis{grid-template-columns:repeat(2,1fr)}
+        .charts{grid-template-columns:1fr}
+      }
+    </style>
+    <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+  </head>
+  <body>
+    <div id="loginView" class="wrap">
+      <div class="card login">
+        <div class="brand">
+          <div class="logo"></div>
+          <div>
+            <div class="title">ImobCRM</div>
+            <div class="subtitle">Leads • Imóveis • Movimentações • Agenda</div>
+          </div>
+        </div>
+        <div class="hr"></div>
+        <div class="field">
+          <label>Email</label>
+          <input id="loginEmail" class="input" placeholder="seuemail@gmail.com" />
+        </div>
+        <div class="field">
+          <label>Senha</label>
+          <input id="loginPass" type="password" class="input" placeholder="••••••••" />
+        </div>
+        <button class="btn primary" onclick="login()">Entrar</button>
+        <div id="loginErr" class="err"></div>
+        <div class="hr"></div>
+        <div class="muted" style="font-size:12px">
+          Dica: se a Agenda pedir permissão ao agendar a 1ª visita, aceite a autorização.
+        </div>
+      </div>
+    </div>
+
+    <div id="appView" class="wrap" style="display:none">
+      <div class="topbar">
+        <div class="brand">
+          <div class="logo"></div>
+          <div>
+            <div class="title">ImobCRM</div>
+            <div class="subtitle" id="who"></div>
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn" onclick="refreshAll()">Atualizar</button>
+          <button class="btn danger" onclick="logout()">Sair</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card nav">
+          <div class="item active" data-tab="dash" onclick="openTab('dash')">📊 Dashboard</div>
+          <div class="item" data-tab="leads" onclick="openTab('leads')">🎯 Leads</div>
+          <div class="item" data-tab="imoveis" onclick="openTab('imoveis')">🏠 Imóveis</div>
+          <div class="item" id="tabUsers" style="display:none" data-tab="users" onclick="openTab('users')">👥 Usuários</div>
+        </div>
+
+        <div class="card content">
+          <!-- DASH -->
+          <div id="tab_dash">
+            <div class="kpis">
+              <div class="kpi"><div class="label">Leads</div><div class="value" id="kpiLeads">-</div></div>
+              <div class="kpi"><div class="label">Movimentações (30d)</div><div class="value" id="kpiMovs">-</div></div>
+              <div class="kpi"><div class="label">Visitas</div><div class="value" id="kpiVisitas">-</div></div>
+              <div class="kpi"><div class="label">Escopo</div><div class="value" id="kpiScope">-</div></div>
+            </div>
+
+            <div class="row">
+              <select id="dashScope" class="input" onchange="loadDashboard()">
+                <option value="SELF">Meu dashboard</option>
+                <option value="GLOBAL">Global (gestor)</option>
+              </select>
+              <span class="muted" style="font-size:12px">* Global só aparece se você for gestor.</span>
+            </div>
+
+            <div class="charts">
+              <div class="card" style="padding:12px"><div class="muted" style="font-size:12px">Leads por etapa</div><div id="chartStage" style="height:320px"></div></div>
+              <div class="card" style="padding:12px"><div class="muted" style="font-size:12px">Movimentações (30 dias)</div><div id="chartMov" style="height:320px"></div></div>
+              <div class="card" style="padding:12px"><div class="muted" style="font-size:12px">Status dos leads</div><div id="chartStatus" style="height:320px"></div></div>
+              <div class="card" style="padding:12px"><div class="muted" style="font-size:12px">Status das visitas</div><div id="chartVis" style="height:320px"></div></div>
+            </div>
+          </div>
+
+          <!-- LEADS -->
+          <div id="tab_leads" style="display:none">
+            <div class="row">
+              <input id="leadSearch" class="input" placeholder="Buscar por nome/telefone/email" oninput="debounced(loadLeads)" />
+              <select id="leadStage" class="input" onchange="loadLeads()"></select>
+              <button class="btn primary" onclick="openLeadModal()">+ Novo Lead</button>
+            </div>
+            <div id="leadsTable"></div>
+          </div>
+
+          <!-- IMOVEIS -->
+          <div id="tab_imoveis" style="display:none">
+            <div class="row">
+              <input id="propSearch" class="input" placeholder="Buscar imóvel" oninput="debounced(loadImoveis)" />
+              <button class="btn primary" onclick="openImovelModal()">+ Novo Imóvel</button>
+            </div>
+            <div id="imoveisTable"></div>
+          </div>
+
+          <!-- USERS -->
+          <div id="tab_users" style="display:none">
+            <div class="row">
+              <button class="btn primary" onclick="openUserModal()">+ Novo Usuário</button>
+            </div>
+            <div id="usersTable"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <!-- MODAL -->
+    <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target.id==='modalBackdrop') closeModal()">
+      <div class="card modal">
+        <div class="head">
+          <div style="font-weight:800" id="modalTitle">Modal</div>
+          <button class="btn small" onclick="closeModal()">Fechar</button>
+        </div>
+        <div class="body" id="modalBody"></div>
+        <div class="foot" id="modalFoot"></div>
+      </div>
+    </div>
+
+    <script>
+      // Google Charts
+      google.charts.load('current', {'packages':['corechart']});
+
+      const state = {
+        token: localStorage.getItem('imobcrm_token') || '',
+        me: null,
+        imoveis: [],
+        leads: [],
+        users: [],
+        funnel: ['Todos','Novo','Contato feito','Qualificado','Visita agendada','Visitou','Proposta','Fechado','Perdido']
+      };
+
+      function toast(msg, ok=true){
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.style.display = 'block';
+        el.style.borderColor = ok ? 'rgba(47,227,138,.35)' : 'rgba(255,92,122,.35)';
+        setTimeout(()=>el.style.display='none', 2600);
+      }
+
+      function debounced(fn){
+        clearTimeout(window.__t);
+        window.__t = setTimeout(fn, 300);
+      }
+
+      function call(name, ...args){
+        return new Promise((resolve,reject)=>{
+          google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(err => reject(err))
+            [name](...args);
+        });
+      }
+
+      async function init(){
+        // fill stage dropdown
+        const sel = document.getElementById('leadStage');
+        sel.innerHTML = state.funnel.map(s=>`<option value="${s==='Todos'?'':s}">${s}</option>`).join('');
+        // auto login if token exists
+        if(state.token){
+          try{
+            const res = await call('api_me', state.token);
+            if(res.ok){
+              state.me = res.user;
+              showApp();
+              await refreshAll();
+              return;
+            }
+          }catch(e){}
+          state.token = '';
+          localStorage.removeItem('imobcrm_token');
+        }
+        document.getElementById('loginView').style.display='block';
+        document.getElementById('appView').style.display='none';
+      }
+
+      async function login(){
+        const email = document.getElementById('loginEmail').value.trim();
+        const pass = document.getElementById('loginPass').value;
+        document.getElementById('loginErr').textContent = '';
+        try{
+          const res = await call('api_login', email, pass);
+          if(!res.ok){
+            document.getElementById('loginErr').textContent = res.error || 'Falha no login.';
+            return;
+          }
+          state.token = res.token;
+          localStorage.setItem('imobcrm_token', state.token);
+          state.me = res.user;
+          showApp();
+          await refreshAll();
+        }catch(e){
+          document.getElementById('loginErr').textContent = e.message || String(e);
+        }
+      }
+
+      async function logout(){
+        try{ await call('api_logout', state.token); }catch(e){}
+        state.token = '';
+        state.me = null;
+        localStorage.removeItem('imobcrm_token');
+        document.getElementById('loginView').style.display='block';
+        document.getElementById('appView').style.display='none';
+      }
+
+      function showApp(){
+        document.getElementById('loginView').style.display='none';
+        document.getElementById('appView').style.display='block';
+        document.getElementById('who').textContent = `${state.me.nome || ''} • ${state.me.email} • ${state.me.role}`;
+        document.getElementById('tabUsers').style.display = (state.me.role === 'GESTOR') ? 'flex' : 'none';
+        // dashboard scope options
+        const scope = document.getElementById('dashScope');
+        if(state.me.role === 'GESTOR'){
+          scope.innerHTML = `<option value="SELF">Meu dashboard</option><option value="GLOBAL">Global (gestor)</option>`;
+        }else{
+          scope.innerHTML = `<option value="SELF">Meu dashboard</option>`;
+        }
+      }
+
+      function openTab(name){
+        document.querySelectorAll('.nav .item').forEach(i=>i.classList.remove('active'));
+        document.querySelector(`.nav .item[data-tab="${name}"]`).classList.add('active');
+        ['dash','leads','imoveis','users'].forEach(t=>{
+          document.getElementById('tab_'+t).style.display = (t===name) ? 'block' : 'none';
+        });
+      }
+
+      async function refreshAll(){
+        await Promise.all([loadImoveis(), loadLeads(), loadDashboard()]);
+        if(state.me.role === 'GESTOR') await loadUsers();
+      }
+
+      // ---------- DASH ----------
+      async function loadDashboard(){
+        try{
+          const scope = document.getElementById('dashScope').value || 'SELF';
+          const res = await call('api_dashboard', state.token, scope);
+          if(!res.ok) throw new Error('Falha no dashboard.');
+          document.getElementById('kpiLeads').textContent = res.totals.leads;
+          document.getElementById('kpiMovs').textContent = res.totals.movs30d;
+          document.getElementById('kpiVisitas').textContent = res.totals.visitas;
+          document.getElementById('kpiScope').textContent = res.scope;
+
+          google.charts.setOnLoadCallback(()=>drawPie('chartStage', 'Etapa', res.byStage));
+          google.charts.setOnLoadCallback(()=>drawPie('chartStatus', 'Status', res.byStatus));
+          google.charts.setOnLoadCallback(()=>drawPie('chartVis', 'Visitas', res.byVisitStatus));
+          google.charts.setOnLoadCallback(()=>drawBar('chartMov', 'Movimentações', res.byMovType30d));
+        }catch(e){
+          toast(e.message || String(e), false);
+        }
+      }
+
+      function drawPie(elId, label, obj){
+        const data = new google.visualization.DataTable();
+        data.addColumn('string', label);
+        data.addColumn('number', 'Qtd');
+        Object.keys(obj||{}).forEach(k => data.addRow([k, Number(obj[k]||0)]));
+        if(data.getNumberOfRows()===0) data.addRow(['(sem dados)', 1]);
+        const chart = new google.visualization.PieChart(document.getElementById(elId));
+        chart.draw(data, { backgroundColor: 'transparent', legendTextStyle:{color:'#eaf1ff'}, chartArea:{width:'92%',height:'82%'} });
+      }
+
+      function drawBar(elId, label, obj){
+        const data = new google.visualization.DataTable();
+        data.addColumn('string', label);
+        data.addColumn('number', 'Qtd');
+        Object.keys(obj||{}).forEach(k => data.addRow([k, Number(obj[k]||0)]));
+        if(data.getNumberOfRows()===0) data.addRow(['(sem dados)', 0]);
+        const chart = new google.visualization.ColumnChart(document.getElementById(elId));
+        chart.draw(data, { backgroundColor: 'transparent', legend:{position:'none'}, hAxis:{textStyle:{color:'#eaf1ff'}}, vAxis:{textStyle:{color:'#eaf1ff'}}, chartArea:{width:'84%',height:'72%'} });
+      }
+
+      // ---------- IMOVEIS ----------
+      async function loadImoveis(){
+        const res = await call('api_listImoveis', state.token);
+        state.imoveis = (res.items || []);
+        const q = (document.getElementById('propSearch').value || '').toLowerCase();
+        let items = state.imoveis;
+        if(q){
+          items = items.filter(p => (String(p['nome*']||'').toLowerCase().includes(q) || String(p['codigo']||'').toLowerCase().includes(q) || String(p['endereco']||'').toLowerCase().includes(q)));
+        }
+        renderImoveis(items);
+      }
+
+      function renderImoveis(items){
+        const rows = items.map(p => `
+          <tr onclick='openImovelModal(${JSON.stringify(p).replaceAll("'", "&apos;")})'>
+            <td>${escapeHtml(p['codigo']||'')}</td>
+            <td><b>${escapeHtml(p['nome*']||'')}</b><div class="muted">${escapeHtml(p['unidade/apto']||'')}</div></td>
+            <td>${escapeHtml(p['tipo']||'')}</td>
+            <td>${escapeHtml(p['status*']||'')}</td>
+            <td>${escapeHtml(p['preco']||'')}</td>
+          </tr>
+        `).join('');
+        document.getElementById('imoveisTable').innerHTML = `
+          <table>
+            <thead><tr><th>Código</th><th>Nome</th><th>Tipo</th><th>Status</th><th>Preço</th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="5" class="muted">Sem imóveis.</td></tr>'}</tbody>
+          </table>
+        `;
+      }
+
+      function openImovelModal(p={}){
+        setModal('Imóvel', `
+          <div class="two">
+            <div class="field"><label>Código</label><input id="p_codigo" class="input" value="${escapeAttr(p['codigo']||'')}" /></div>
+            <div class="field"><label>Status</label><input id="p_status" class="input" value="${escapeAttr(p['status*']||'Disponível')}" /></div>
+          </div>
+          <div class="field"><label>Nome*</label><input id="p_nome" class="input" value="${escapeAttr(p['nome*']||'')}" /></div>
+          <div class="two">
+            <div class="field"><label>Tipo</label><input id="p_tipo" class="input" value="${escapeAttr(p['tipo']||'')}" /></div>
+            <div class="field"><label>Unidade / Apto</label><input id="p_unidade" class="input" value="${escapeAttr(p['unidade/apto']||'')}" /></div>
+          </div>
+          <div class="field"><label>Endereço</label><input id="p_endereco" class="input" value="${escapeAttr(p['endereco']||'')}" /></div>
+          <div class="three">
+            <div class="field"><label>Quartos</label><input id="p_quartos" class="input" value="${escapeAttr(p['quartos']||'')}" /></div>
+            <div class="field"><label>Banheiros</label><input id="p_banheiros" class="input" value="${escapeAttr(p['banheiros']||'')}" /></div>
+            <div class="field"><label>Vagas</label><input id="p_vagas" class="input" value="${escapeAttr(p['vagas']||'')}" /></div>
+          </div>
+          <div class="two">
+            <div class="field"><label>Preço</label><input id="p_preco" class="input" value="${escapeAttr(p['preco']||'')}" /></div>
+            <div class="field"><label>Observações</label><input id="p_obs" class="input" value="${escapeAttr(p['observacoes']||'')}" /></div>
+          </div>
+        `, [
+          { text:'Salvar', cls:'primary', onClick: async ()=>{
+              try{
+                const payload = {
+                  id_imovel: p['id_imovel'] || '',
+                  codigo: val('p_codigo'),
+                  nome: val('p_nome'),
+                  status: val('p_status'),
+                  tipo: val('p_tipo'),
+                  unidade: val('p_unidade'),
+                  endereco: val('p_endereco'),
+                  quartos: val('p_quartos'),
+                  banheiros: val('p_banheiros'),
+                  vagas: val('p_vagas'),
+                  preco: val('p_preco'),
+                  observacoes: val('p_obs'),
+                  criado_em: p['criado_em'] || ''
+                };
+                const res = await call('api_upsertImovel', state.token, payload);
+                if(!res.ok) throw new Error('Falha ao salvar imóvel.');
+                toast('Imóvel salvo.');
+                closeModal();
+                await loadImoveis();
+              }catch(e){ toast(e.message||String(e), false); }
+            }
+          },
+          { text:'Cancelar', cls:'', onClick: closeModal }
+        ]);
+      }
+
+      // ---------- LEADS ----------
+      async function loadLeads(){
+        const filters = {
+          search: document.getElementById('leadSearch').value || '',
+          etapa_funil: document.getElementById('leadStage').value || ''
+        };
+        const res = await call('api_listLeads', state.token, filters);
+        state.leads = (res.items||[]);
+        renderLeads(state.leads);
+      }
+
+      function renderLeads(items){
+        const rows = items.map(l => `
+          <tr onclick='openLeadModal(${JSON.stringify(l).replaceAll("'", "&apos;")})'>
+            <td><b>${escapeHtml(l['nome*']||'')}</b><div class="muted">${escapeHtml(l['email']||'')}</div></td>
+            <td>${renderPhone(l['telefone*']||'')}</td>
+            <td><span class="pill">${escapeHtml(l['etapa_funil*']||'')}</span></td>
+            <td>${escapeHtml(l['imovel_nome (auto)']||'')}</td>
+            <td class="muted">${escapeHtml(l['ultimo_contato_em']||'')}</td>
+          </tr>
+        `).join('');
+        document.getElementById('leadsTable').innerHTML = `
+          <table>
+            <thead><tr><th>Cliente</th><th>Telefone</th><th>Etapa</th><th>Imóvel</th><th>Último contato</th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="5" class="muted">Sem leads.</td></tr>'}</tbody>
+          </table>
+        `;
+      }
+
+      function openLeadModal(l={}){
+        const imOpt = ['<option value="">(Selecione)</option>'].concat(
+          state.imoveis.map(p=>`<option value="${p['id_imovel']}">${escapeHtml((p['codigo']||'')+' - '+(p['nome*']||''))}</option>`)
+        ).join('');
+
+        const isEdit = !!l['id_lead'];
+        setModal(isEdit ? 'Editar Lead' : 'Novo Lead', `
+          <div class="two">
+            <div class="field"><label>Nome*</label><input id="l_nome" class="input" value="${escapeAttr(l['nome*']||'')}" /></div>
+            <div class="field"><label>Telefone*</label><input id="l_tel" class="input" value="${escapeAttr(l['telefone*']||'')}" /></div>
+          </div>
+          <div class="two">
+            <div class="field"><label>Email</label><input id="l_email" class="input" value="${escapeAttr(l['email']||'')}" /></div>
+            <div class="field"><label>Origem</label><input id="l_origem" class="input" value="${escapeAttr(l['origem']||'')}" /></div>
+          </div>
+          <div class="three">
+            <div class="field"><label>Etapa</label><input id="l_etapa" class="input" value="${escapeAttr(l['etapa_funil*']||'Novo')}" /></div>
+            <div class="field"><label>Status</label><input id="l_status" class="input" value="${escapeAttr(l['status (ABERTO/FECHADO/PERDIDO)']||'ABERTO')}" /></div>
+            <div class="field"><label>Prioridade</label><input id="l_prio" class="input" value="${escapeAttr(l['prioridade (BAIXA/MEDIA/ALTA)']||'MEDIA')}" /></div>
+          </div>
+          <div class="field"><label>Imóvel de interesse</label>
+            <select id="l_imovel" class="input">${imOpt}</select>
+          </div>
+          <div class="field"><label>Observações</label><input id="l_obs" class="input" value="${escapeAttr(l['observacoes']||'')}" /></div>
+
+          ${isEdit ? `
+            <div class="hr"></div>
+            <div class="row" style="justify-content:space-between">
+              <div style="font-weight:800">Movimentações</div>
+              <div class="row">
+                <button class="btn small" onclick="openMovModal('${escapeAttr(l['id_lead'])}')">+ Movimentação</button>
+                <button class="btn small primary" onclick="openVisitaModal('${escapeAttr(l['id_lead'])}','${escapeAttr(l['imovel_id (FK)']||'')}')">📅 Agendar visita</button>
+              </div>
+            </div>
+            <div id="movList" class="muted" style="margin-top:8px">Carregando...</div>
+          ` : `<div class="muted" style="font-size:12px;margin-top:6px">Depois de salvar, você poderá lançar movimentações e agendar visita.</div>`}
+        `, [
+          { text:'Salvar', cls:'primary', onClick: async ()=>{
+              try{
+                const imovelId = val('l_imovel');
+                const prop = state.imoveis.find(p=>p['id_imovel']===imovelId);
+                const payload = {
+                  id_lead: l['id_lead'] || '',
+                  nome: val('l_nome'),
+                  telefone: val('l_tel'),
+                  email: val('l_email'),
+                  origem: val('l_origem'),
+                  etapa_funil: val('l_etapa'),
+                  status: val('l_status'),
+                  prioridade: val('l_prio'),
+                  imovel_id: imovelId,
+                  imovel_nome: prop ? prop['nome*'] : (l['imovel_nome (auto)']||''),
+                  observacoes: val('l_obs'),
+                  corretor_email: l['corretor_email*'] || '',
+                  criado_em: l['criado_em'] || '',
+                  ultimo_contato_em: l['ultimo_contato_em'] || ''
+                };
+                const res = await call('api_upsertLead', state.token, payload);
+                if(!res.ok) throw new Error('Falha ao salvar lead.');
+                toast('Lead salvo.');
+                closeModal();
+                await loadLeads();
+                await loadDashboard();
+              }catch(e){ toast(e.message||String(e), false); }
+            }
+          },
+          { text:'Cancelar', cls:'', onClick: closeModal }
+        ]);
+
+        // set selected property
+        setTimeout(()=>{
+          const sel = document.getElementById('l_imovel');
+          if(sel) sel.value = l['imovel_id (FK)'] || '';
+          if(isEdit) loadMovsIntoModal(l['id_lead']);
+        }, 0);
+      }
+
+      async function loadMovsIntoModal(leadId){
+        try{
+          const res = await call('api_listMovimentacoes', state.token, leadId);
+          const items = res.items || [];
+          const html = items.length ? items.map(m => `
+            <div style="padding:8px 0;border-bottom:1px solid rgba(32,51,84,.6)">
+              <div style="display:flex;justify-content:space-between;gap:10px">
+                <div><b>${escapeHtml(m['tipo*']||'')}</b> <span class="muted">${escapeHtml(m['datahora*']||'')}</span></div>
+                <div class="muted">${escapeHtml(m['corretor_email*']||'')}</div>
+              </div>
+              <div class="muted" style="margin-top:4px">${escapeHtml(m['detalhe']||'')}</div>
+            </div>
+          `).join('') : '<div class="muted">Sem movimentações.</div>';
+          document.getElementById('movList').innerHTML = html;
+        }catch(e){
+          document.getElementById('movList').innerHTML = '<div class="err">'+escapeHtml(e.message||String(e))+'</div>';
+        }
+      }
+
+      function openMovModal(leadId){
+        setModal('Nova movimentação', `
+          <div class="field"><label>Tipo</label><input id="m_tipo" class="input" placeholder="WhatsApp / Ligação / ..." /></div>
+          <div class="field"><label>Detalhe</label><input id="m_det" class="input" placeholder="O que aconteceu?" /></div>
+        `, [
+          { text:'Salvar', cls:'primary', onClick: async ()=>{
+              try{
+                const payload = { id_lead: leadId, tipo: val('m_tipo'), detalhe: val('m_det') };
+                const res = await call('api_addMovimentacao', state.token, payload);
+                if(!res.ok) throw new Error('Falha ao salvar movimentação.');
+                toast('Movimentação salva.');
+                closeModal();
+                await loadLeads();
+                await loadDashboard();
+              }catch(e){ toast(e.message||String(e), false); }
+            }
+          },
+          { text:'Cancelar', cls:'', onClick: closeModal }
+        ]);
+      }
+
+      function openVisitaModal(leadId, imovelId){
+        const dt = new Date();
+        dt.setMinutes(dt.getMinutes() + 60);
+        const iso = dt.toISOString().slice(0,16); // local datetime input needs local; we'll keep ISO-ish and adjust
+        setModal('Agendar visita (Google Agenda)', `
+          <div class="field"><label>Data e hora</label><input id="v_inicio" type="datetime-local" class="input" /></div>
+          <div class="two">
+            <div class="field"><label>Duração (min)</label><input id="v_dur" class="input" value="60" /></div>
+            <div class="field"><label>Imóvel</label><select id="v_imovel" class="input">${['<option value="">(Selecione)</option>'].concat(
+              state.imoveis.map(p=>`<option value="${p['id_imovel']}">${escapeHtml((p['codigo']||'')+' - '+(p['nome*']||''))}</option>`)
+            ).join('')}</select></div>
+          </div>
+          <div class="field"><label>Observações</label><input id="v_obs" class="input" placeholder="Instruções, ponto de encontro..." /></div>
+          <div class="muted" style="font-size:12px">Ao salvar, será criado um evento no Google Agenda do corretor (a conta que autorizou o app).</div>
+        `, [
+          { text:'Agendar', cls:'primary', onClick: async ()=>{
+              try{
+                const localVal = document.getElementById('v_inicio').value;
+                if(!localVal) throw new Error('Escolha a data/hora.');
+                // Convert local datetime-local to ISO with timezone offset
+                const start = new Date(localVal);
+                const payload = {
+                  id_lead: leadId,
+                  imovel_id: val('v_imovel'),
+                  inicio: start.toISOString(),
+                  duracao_min: Number(val('v_dur')||60),
+                  observacoes: val('v_obs'),
+                  atualizar_etapa: true
+                };
+                const res = await call('api_scheduleVisita', state.token, payload);
+                if(!res.ok) throw new Error('Falha ao agendar.');
+                toast('Visita agendada e enviada para a Agenda.');
+                closeModal();
+                await loadLeads();
+                await loadDashboard();
+              }catch(e){
+                toast((e.message||String(e)) + ' (Se foi a 1ª vez, verifique as permissões do Google Agenda.)', false);
+              }
+            }
+          },
+          { text:'Cancelar', cls:'', onClick: closeModal }
+        ]);
+
+        setTimeout(()=>{
+          document.getElementById('v_inicio').value = new Date().toISOString().slice(0,16);
+          document.getElementById('v_imovel').value = imovelId || '';
+        },0);
+      }
+
+      // ---------- USERS (gestor) ----------
+      async function loadUsers(){
+        try{
+          const res = await call('api_listUsuarios', state.token);
+          state.users = res.items || [];
+          renderUsers(state.users);
+        }catch(e){
+          toast(e.message||String(e), false);
+        }
+      }
+
+      function renderUsers(items){
+        const rows = items.map(u => `
+          <tr onclick='openUserModal(${JSON.stringify(u).replaceAll("'", "&apos;")})'>
+            <td><b>${escapeHtml(u['email*']||'')}</b><div class="muted">${escapeHtml(u['nome']||'')}</div></td>
+            <td>${escapeHtml(u['role*']||'')}</td>
+            <td>${escapeHtml(u['ativo? (SIM/NAO)']||'')}</td>
+          </tr>
+        `).join('');
+        document.getElementById('usersTable').innerHTML = `
+          <table>
+            <thead><tr><th>Usuário</th><th>Role</th><th>Ativo</th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="3" class="muted">Sem usuários.</td></tr>'}</tbody>
+          </table>
+        `;
+      }
+
+      function openUserModal(u={}){
+        if(state.me.role !== 'GESTOR'){ toast('Apenas gestor.', false); return; }
+        const isEdit = !!u['email*'];
+        setModal(isEdit ? 'Editar Usuário' : 'Novo Usuário', `
+          <div class="two">
+            <div class="field"><label>Email*</label><input id="u_email" class="input" ${isEdit?'disabled':''} value="${escapeAttr(u['email*']||'')}" /></div>
+            <div class="field"><label>Nome</label><input id="u_nome" class="input" value="${escapeAttr(u['nome']||'')}" /></div>
+          </div>
+          <div class="two">
+            <div class="field"><label>Role*</label><input id="u_role" class="input" value="${escapeAttr(u['role*']||'CORRETOR')}" /></div>
+            <div class="field"><label>Ativo</label><input id="u_ativo" class="input" value="${escapeAttr(u['ativo? (SIM/NAO)']||'SIM')}" /></div>
+          </div>
+          <div class="field"><label>Senha ${isEdit?'(deixe vazio para manter)':'*'}</label><input id="u_pass" type="password" class="input" value="" /></div>
+        `, [
+          { text:'Salvar', cls:'primary', onClick: async ()=>{
+              try{
+                const payload = {
+                  email: val('u_email'),
+                  nome: val('u_nome'),
+                  role: val('u_role'),
+                  ativo: val('u_ativo'),
+                  password: document.getElementById('u_pass').value
+                };
+                const res = await call('api_upsertUsuario', state.token, payload);
+                if(!res.ok) throw new Error('Falha ao salvar usuário.');
+                toast('Usuário salvo.');
+                closeModal();
+                await loadUsers();
+              }catch(e){ toast(e.message||String(e), false); }
+            }
+          },
+          { text:'Cancelar', cls:'', onClick: closeModal }
+        ]);
+      }
+
+      // ---------- MODAL helpers ----------
+      function setModal(title, bodyHtml, buttons){
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalBody').innerHTML = bodyHtml;
+        const foot = document.getElementById('modalFoot');
+        foot.innerHTML = '';
+        (buttons||[]).forEach(b=>{
+          const btn = document.createElement('button');
+          btn.className = 'btn ' + (b.cls||'');
+          btn.textContent = b.text;
+          btn.onclick = b.onClick;
+          foot.appendChild(btn);
+        });
+        document.getElementById('modalBackdrop').style.display='flex';
+      }
+      function closeModal(){ document.getElementById('modalBackdrop').style.display='none'; }
+
+      function val(id){ return (document.getElementById(id).value || '').trim(); }
+
+      function escapeHtml(s){
+        return String(s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+      }
+      function escapeAttr(s){
+        return escapeHtml(s).replaceAll('"','&quot;');
+      }
+      function renderPhone(phone){
+        const p = escapeHtml(phone);
+        const safe = p.replaceAll("'","").replaceAll('"','');
+        return `<div class="phone">
+          <span>${p}</span>
+          <button class="btn small" onclick="event.stopPropagation(); copyPhone('${safe}')">Copiar</button>
+        </div>`;
+      }
+      async function copyPhone(p){
+        try{
+          if(navigator.clipboard && navigator.clipboard.writeText){
+            await navigator.clipboard.writeText(p);
+          }else{
+            const ta=document.createElement('textarea'); ta.value=p; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+          }
+          toast('Telefone copiado.');
+        }catch(e){ toast('Não foi possível copiar.', false); }
+      }
+
+      // boot
+      init();
+    </script>
+  </body>
+</html>
